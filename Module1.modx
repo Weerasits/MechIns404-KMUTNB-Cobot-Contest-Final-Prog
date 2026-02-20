@@ -1,0 +1,108 @@
+MODULE Module1
+
+    VAR socketdev sockClient;
+    VAR string sReceive;
+    
+VAR string txMsg;
+VAR string rxMsg;
+
+
+    VAR speeddata vMove := [ 500, 50, 0, 0 ];
+
+    CONST robtarget pCapture:=[[469.180804876,-145.471704905,234.21837566],[0.707106781,0,0,-0.707106781],[-1,0,-1,0],[9E+09,9E+09,9E+09,9E+09,9E+09,9E+09]];
+    CONST robtarget pHome:=[[338.851983296,-145.47170651,234.218388638],[0.707106781,-0.000000012,0.000000018,-0.707106781],[-1,-1,-1,0],[9E+09,9E+09,9E+09,9E+09,9E+09,9E+09]];
+    CONST robtarget pPlace:=[[625.28,289.45,151.53],[0.707107,1.52685E-8,8.57495E-9,-0.707107],[0,0,0,0],[9E+9,9E+9,9E+9,9E+9,9E+9,9E+9]];
+    VAR num i;
+    VAR num x{5} := [0,-200,-400,-600,-800];
+    PROC main()
+        
+        VelSet 100, 100;
+        AccSet 50,1;
+        TPErase;
+        SocketClose sockClient;
+        SocketCreate sockClient;
+        SocketConnect sockClient,"127.0.0.1",3333;! for simulation
+!        SocketConnect sockClient,"192.168.100.50",8192;!Actual
+        TPWrite "Connected";
+        !**********************    
+        MoveL pHome,vMove,fine,T90\WObj:=wobj0;
+        Capture;
+        
+        TEST rxMsg
+        CASE "Dryfruit;":
+        i :=1 ;
+        rPlace;
+                CASE "Jelly;":
+        i :=2 ;
+        rPlace;
+                        CASE "Candy;":
+        i :=3 ;
+        rPlace;
+                CASE "Marshmello;":
+        i :=4 ;
+        rPlace;
+                        CASE "Wafer;":
+        i :=5 ;
+        rPlace;
+        ENDTEST
+        
+        !**********************
+
+    ENDPROC 
+    
+    PROC rPlace()
+        ConfL \Off;
+        MoveL offs(pHome,0,0,0),vMove,fine,T90\WObj:=wobj0;
+        MoveL RelTool(offs(pPlace,x{3},0,100),0,0,0 \Rz:=-90),vMove,fine,T90\WObj:=wobj0;
+        MoveL RelTool(offs(pPlace,x{i},0,100),0,0,0 \Rz:=-90),vMove,fine,T90\WObj:=wobj0;
+        MoveL RelTool(offs(pPlace,x{i},0,0),0,0,0 \Rz:=-90),vMove,fine,T90\WObj:=wobj0;
+        MoveL RelTool(RelTool(offs(pPlace,x{i},0,0),0,0,0 \Rz:=-90),0,0,0 \Ry:=90),vMove,fine,T90\WObj:=wobj0;
+        MoveL RelTool(offs(pPlace,x{i},0,0),0,0,0 \Rz:=-90),vMove,fine,T90\WObj:=wobj0;
+        MoveL RelTool(offs(pPlace,x{i},0,100),0,0,0 \Rz:=-90),vMove,fine,T90\WObj:=wobj0;
+        MoveL RelTool(offs(pPlace,x{3},0,100),0,0,0 \Rz:=-90),vMove,fine,T90\WObj:=wobj0;
+        MoveL offs(pHome,0,0,0),vMove,fine,T90\WObj:=wobj0;
+        ConfL \On;
+    ENDPROC
+    
+    PROC olo()
+        MoveL pPlace,vMove,fine,T90\WObj:=wobj0;
+    ENDPROC
+           
+    PROC WaitForOperator()
+        TPWrite "รอคนใส่ของ และกดปุ่ม -";
+        WaitUntil dostart=1;
+        WaitTime 0.2;
+    ENDPROC
+
+    PROC SendCapture()
+        txMsg:="CAPTURE";
+        SocketSend sockClient\Str:=txMsg;
+        TPWrite txMsg;
+        WaitTime 1;
+
+    ENDPROC
+
+    PROC ReceiveResult()
+        SocketReceive sockClient\Str:=rxMsg\Time:=WAIT_MAX;
+        TPWrite "Camera Result: ";
+        TPWrite rxMsg;
+    ENDPROC
+
+    PROC Capture()
+        MoveL pCapture,v1000,fine,T90\WObj:=wobj0;
+        WaitForOperator;
+        SendCapture;
+        ReceiveResult;
+        MoveL pHome,v1000,fine,T90\WObj:=wobj0;
+
+    ENDPROC
+    PROC PointCheckPart()!For Move to Camera point and test Camera not for execute in main program
+        MoveL pHome,vMove,fine,T90\WObj:=wobj0;
+        MoveL pCapture,vMove,fine,T90\WObj:=wobj0;!ตำแหน่งเช็คขนม
+        MoveL pHome,vMove,fine,T90\WObj:=wobj0;
+        
+    ENDPROC
+
+
+    
+ENDMODULE
